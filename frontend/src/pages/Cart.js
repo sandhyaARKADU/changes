@@ -1,10 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import axios from 'axios';
+import axios from '../config/axiosConfig';
 import API_CONFIG from '../config/api';
 import './Cart.css';
-
-const API_BASE = API_CONFIG.BASE_URL;
 
 function Cart({ cart, updateCartQuantity, removeFromCart, getCartTotal }) {
   const [appliedCoupon, setAppliedCoupon] = useState('');
@@ -12,13 +10,61 @@ function Cart({ cart, updateCartQuantity, removeFromCart, getCartTotal }) {
   const [shippingCost, setShippingCost] = useState(0);
   const [notification, setNotification] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [cartValidation, setCartValidation] = useState({});
 
   // Calculate totals
   const subtotal = getCartTotal;
   const total = subtotal - discount + shippingCost;
   const itemCount = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
+
+  // Cart validation
+  const validateCart = useCallback(async () => {
+    const validation = {};
+
+    for (const item of cart) {
+      try {
+        const product = item.product || item; // Handle both nested and flat structures
+        const productId = product.id;
+
+        validation[productId] = {
+          isValid: product.stock >= (item.quantity || 1),
+          currentStock: product.stock,
+          maxQuantity: product.stock,
+          price: product.price,
+          name: product.name
+        };
+      } catch (error) {
+        const productId = item.product?.id || item.id;
+        validation[productId] = {
+          isValid: false,
+          error: 'Product not found'
+        };
+      }
+    }
+
+    setCartValidation(validation);
+  }, [cart]);
+
+  // Get cart recommendations
+  const getRecommendations = useCallback(async () => {
+    if (cart.length === 0) return;
+    
+    try {
+      const categories = [...new Set(cart.map(item => item.product?.category || item.category))];
+      const response = await axios.get(`${API_CONFIG.ENDPOINTS.PRODUCTS}?category=${categories[0]}&limit=4`);
+      const products = response.data.results || response.data;
+      const recommended = products.filter(p => !cart.find(item => item.id === p.id)).slice(0, 3);
+      setRecommendations(recommended);
+    } catch (error) {
+      console.error('Error fetching recommendations:', error);
+    }
+  }, [cart]);
+
+  const getShippingCost = useCallback(() => {
+    if (subtotal >= 100) return 0;
+    if (subtotal >= 50) return 5.99;
+    return 9.99;
+  }, [subtotal]);
 
   // Enhanced coupon validation with real-time feedback
   const validateCoupon = async (couponCode) => {
@@ -52,51 +98,6 @@ function Cart({ cart, updateCartQuantity, removeFromCart, getCartTotal }) {
     return true;
   };
 
-  // Cart validation
-  const validateCart = async () => {
-    const validation = {};
-    
-    for (const item of cart) {
-      try {
-        const response = await axios.get(`${API_BASE}/products/${item.id}/`);
-        const product = response.data;
-        
-        validation[item.id] = {
-          isValid: product.stock >= (item.quantity || 1),
-          currentStock: product.stock,
-          maxQuantity: product.stock,
-          price: product.price,
-          name: product.name
-        };
-      } catch (error) {
-        validation[item.id] = {
-          isValid: false,
-          error: 'Product not found'
-        };
-      }
-    }
-    
-    setCartValidation(validation);
-  };
-
-  // Get cart recommendations
-  const getRecommendations = async () => {
-    if (cart.length === 0) return;
-    
-    setLoading(true);
-    try {
-      const categories = [...new Set(cart.map(item => item.category))];
-      const response = await axios.get(`${API_BASE}/products/?category=${categories[0]}&limit=4`);
-      const products = response.data.results || response.data;
-      const recommended = products.filter(p => !cart.find(item => item.id === p.id)).slice(0, 3);
-      setRecommendations(recommended);
-    } catch (error) {
-      console.error('Error fetching recommendations:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleCouponSubmit = async (e) => {
     e.preventDefault();
     if (appliedCoupon) {
@@ -114,12 +115,6 @@ function Cart({ cart, updateCartQuantity, removeFromCart, getCartTotal }) {
     setDiscount(0);
     setShippingCost(getShippingCost());
     showNotification('Coupon removed', 'info');
-  };
-
-  const getShippingCost = () => {
-    if (subtotal >= 100) return 0; // Free shipping over $100
-    if (subtotal >= 50) return 5.99; // Reduced shipping over $50
-    return 9.99; // Standard shipping
   };
 
   const showNotification = (message, type = 'info') => {
@@ -146,7 +141,8 @@ function Cart({ cart, updateCartQuantity, removeFromCart, getCartTotal }) {
 
   const saveForLater = (item) => {
     // Implementation for save for later feature
-    showNotification(`${item.name} saved for later`, 'info');
+    const product = item.product || item;
+    showNotification(`${product.name} saved for later`, 'info');
   };
 
   // Set default shipping cost and validate cart
@@ -159,14 +155,14 @@ function Cart({ cart, updateCartQuantity, removeFromCart, getCartTotal }) {
       setShippingCost(0);
       setRecommendations([]);
     }
-  }, [cart.length]);
+  }, [cart.length, getRecommendations, validateCart, getShippingCost]);
 
   // Validate cart when it changes
   useEffect(() => {
     if (cart.length > 0) {
       validateCart();
     }
-  }, [cart]);
+  }, [cart, validateCart]);
 
   if (cart.length === 0) {
     return (
@@ -221,20 +217,22 @@ function Cart({ cart, updateCartQuantity, removeFromCart, getCartTotal }) {
               </thead>
               <tbody>
                 {cart.map((item) => {
-                  const validation = cartValidation[item.id];
-                  const isOverStock = validation && !validation.isValid;
-                  
-                  return (
-                    <tr key={item.id} className={`cart-item-row ${isOverStock ? 'overstock' : ''}`}>
-                      <td className="product-info">
-                        <img 
-                          src={item.image || '/placeholder.jpg'} 
-                          alt={item.name} 
-                          className="cart-product-image"
-                        />
-                        <div className="product-details">
-                          <h4>{item.name}</h4>
-                          <p className="product-category">{item.category}</p>
+                   const product = item.product || item; // Handle nested structure
+                   const productId = product.id;
+                   const validation = cartValidation[productId];
+                   const isOverStock = validation && !validation.isValid;
+
+                   return (
+                     <tr key={item.id || productId} className={`cart-item-row ${isOverStock ? 'overstock' : ''}`}>
+                       <td className="product-info">
+                         <img
+                           src={product.image || '/placeholder.jpg'}
+                           alt={product.name}
+                           className="cart-product-image"
+                         />
+                         <div className="product-details">
+                           <h4>{product.name}</h4>
+                           <p className="product-category">{product.category}</p>
                           <div className="stock-info">
                             {validation ? (
                               validation.isValid ? (
@@ -258,7 +256,7 @@ function Cart({ cart, updateCartQuantity, removeFromCart, getCartTotal }) {
                           )}
                         </div>
                       </td>
-                      <td className="price">${parseFloat(item.price).toFixed(2)}</td>
+                      <td className="price">${parseFloat(product.price).toFixed(2)}</td>
                       <td className="quantity-controls">
                         <div className="quantity-selector">
                           <button 
@@ -286,7 +284,7 @@ function Cart({ cart, updateCartQuantity, removeFromCart, getCartTotal }) {
                         </div>
                       </td>
                       <td className="subtotal">
-                        ${(parseFloat(item.price) * (item.quantity || 1)).toFixed(2)}
+                        ${(parseFloat(product.price) * (item.quantity || 1)).toFixed(2)}
                       </td>
                       <td className="actions">
                         <div className="action-buttons">
@@ -297,10 +295,10 @@ function Cart({ cart, updateCartQuantity, removeFromCart, getCartTotal }) {
                           >
                             💾
                           </button>
-                          <button 
+                          <button
                             onClick={() => {
                               removeFromCart(item.id);
-                              showNotification(`${item.name} removed from cart`, 'info');
+                              showNotification(`${product.name} removed from cart`, 'info');
                             }}
                             className="remove-btn"
                             title="Remove item"

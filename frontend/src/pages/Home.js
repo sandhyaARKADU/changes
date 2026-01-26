@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import axios from '../config/axiosConfig';
 import API_CONFIG from '../config/api';
 import './Home.css';
 
@@ -16,7 +16,6 @@ function Home({ addToCart, addToWishlist, recentlyViewed }) {
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [loading, setLoading] = useState(true);
   const [notification, setNotification] = useState(null);
-  const [priceAlerts, setPriceAlerts] = useState([]);
   const [stats, setStats] = useState({ users: 10000, products: 500, orders: 2500 });
   const navigate = useNavigate();
   const searchInputRef = useRef(null);
@@ -57,7 +56,7 @@ function Home({ addToCart, addToWishlist, recentlyViewed }) {
     const fetchHomeData = async () => {
       try {
         // Fetch products with enhanced data
-        const productsResponse = await axios.get(`${API_BASE}/products/`);
+        const productsResponse = await axios.get(API_CONFIG.ENDPOINTS.PRODUCTS);
         const products = productsResponse.data.results || productsResponse.data;
         
         // Get featured products (first 8 products with better filtering)

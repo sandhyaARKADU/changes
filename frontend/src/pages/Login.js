@@ -69,9 +69,26 @@ function Login() {
                 notification.textContent = `Welcome back, ${result.user.first_name || result.user.username}!`;
                 document.body.appendChild(notification);
 
+                // Normalize role name (delivery_boy -> delivery)
+                let normalizedRole = result.role;
+                if (normalizedRole === 'delivery_boy') {
+                    normalizedRole = 'delivery';
+                }
+
+                // Redirect to role-specific home page
+                const roleHomePages = {
+                    'buyer': '/',
+                    'seller': '/seller',
+                    'delivery': '/delivery',
+                    'delivery_boy': '/delivery',
+                    'admin': '/dashboard'
+                };
+
+                const redirectTo = roleHomePages[normalizedRole] || '/';
+
                 setTimeout(() => {
                     document.body.removeChild(notification);
-                    navigate(from, { replace: true });
+                    navigate(redirectTo, { replace: true });
                 }, 1500);
             } else {
                 setErrors({ general: result.error });

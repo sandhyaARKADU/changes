@@ -1,456 +1,250 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
-import API_CONFIG from '../config/api';
+import { useParams, useNavigate } from 'react-router-dom';
 import './ProductDetail.css';
 
-const API_BASE = API_CONFIG.BASE_URL;
-
-function ProductDetail({ 
-  addToCart, 
-  addToWishlist, 
-  removeFromWishlist, 
-  wishlist, 
-  addToRecentlyViewed 
-}) {
+function ProductDetail({ addToCart, addToWishlist, removeFromWishlist, wishlist, addToRecentlyViewed }) {
   const { id } = useParams();
   const navigate = useNavigate();
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
-  const [relatedProducts, setRelatedProducts] = useState([]);
-  const [reviews, setReviews] = useState([]);
-  const [showReviewForm, setShowReviewForm] = useState(false);
-  const [newReview, setNewReview] = useState({
-    user_name: '',
-    user_email: '',
-    rating: 5,
-    comment: ''
-  });
 
-  // Sample product images (in real app, these would come from the backend)
-  const productImages = [
-    product?.image || '/placeholder.jpg',
-    '/placeholder.jpg',
-    '/placeholder.jpg',
-    '/placeholder.jpg'
+  // Sample products data (same as ProductList)
+  const sampleProducts = [
+    {
+      id: 1,
+      name: 'Women Cotton Kurti',
+      description: 'Stylish cotton kurti for women, comfortable and trendy. Made from 100% pure cotton with beautiful prints and comfortable fit.',
+      price: 299,
+      category: 'Fashion',
+      image: 'https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?w=500&h=500&fit=crop',
+      stock: 50,
+      rating: 4.2,
+      reviews: [
+        { id: 1, name: 'Priya S.', rating: 5, comment: 'Excellent quality and comfortable fit!', date: '2024-01-15' },
+        { id: 2, name: 'Anita K.', rating: 4, comment: 'Good product, fast delivery', date: '2024-01-10' }
+      ],
+      specs: {
+        'Material': '100% Cotton',
+        'Size': 'M, L, XL',
+        'Color': 'Multiple',
+        'Care': 'Machine Wash'
+      }
+    },
+    {
+      id: 2,
+      name: 'Men Casual Shirt',
+      description: 'Comfortable casual shirt for men, perfect for daily wear. Premium quality fabric with modern fit.',
+      price: 399,
+      category: 'Fashion',
+      image: 'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=500&h=500&fit=crop',
+      stock: 30,
+      rating: 4.0,
+      reviews: [
+        { id: 1, name: 'Rahul M.', rating: 4, comment: 'Good quality shirt', date: '2024-01-12' }
+      ],
+      specs: {
+        'Material': 'Cotton Blend',
+        'Size': 'S, M, L, XL',
+        'Fit': 'Regular',
+        'Collar': 'Spread'
+      }
+    },
+    {
+      id: 3,
+      name: 'Wireless Earbuds',
+      description: 'High quality wireless earbuds with noise cancellation. Crystal clear sound and long battery life.',
+      price: 799,
+      category: 'Electronics',
+      image: 'https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=500&h=500&fit=crop',
+      stock: 25,
+      rating: 4.5,
+      reviews: [
+        { id: 1, name: 'Tech User', rating: 5, comment: 'Amazing sound quality!', date: '2024-01-14' }
+      ],
+      specs: {
+        'Battery': '6 hours + 24 hours case',
+        'Connectivity': 'Bluetooth 5.0',
+        'Features': 'Noise Cancellation',
+        'Warranty': '1 Year'
+      }
+    }
   ];
 
   useEffect(() => {
-    const fetchProduct = async () => {
-      try {
-        const response = await axios.get(`${API_BASE}/products/${id}/`);
-        setProduct(response.data);
-        setLoading(false);
-        
-        // Add to recently viewed
-        addToRecentlyViewed(response.data);
-        
-        // Fetch related products
-        const relatedResponse = await axios.get(`${API_BASE}/products/?category=${response.data.category}&limit=4`);
-        setRelatedProducts(relatedResponse.data.results || relatedResponse.data);
-        
-        // Set default image
-        setSelectedImage(0);
-        
-      } catch (err) {
-        setError('Product not found');
-        setLoading(false);
+    // Simulate API call
+    setTimeout(() => {
+      const foundProduct = sampleProducts.find(p => p.id === parseInt(id));
+      if (foundProduct) {
+        setProduct(foundProduct);
+        addToRecentlyViewed && addToRecentlyViewed(foundProduct);
       }
-    };
-    
-    if (id) {
-      fetchProduct();
-    }
+      setLoading(false);
+    }, 500);
   }, [id, addToRecentlyViewed]);
 
-  const isInWishlist = (productId) => {
-    return wishlist.some(item => item.id === productId);
-  };
-
-  const handleWishlistToggle = () => {
-    if (isInWishlist(product.id)) {
-      removeFromWishlist(product.id);
-    } else {
-      addToWishlist(product);
-    }
+  const handleQuantityChange = (change) => {
+    setQuantity(prev => Math.max(1, Math.min(product.stock, prev + change)));
   };
 
   const handleAddToCart = () => {
-    const productWithQuantity = { ...product, quantity };
-    addToCart(productWithQuantity);
-    
-    // Show success feedback
-    const notification = document.createElement('div');
-    notification.className = 'cart-notification';
-    notification.textContent = `${product.name} added to cart!`;
-    document.body.appendChild(notification);
-    
-    setTimeout(() => {
-      document.body.removeChild(notification);
-    }, 3000);
-  };
-
-  const handleQuantityChange = (change) => {
-    const newQuantity = quantity + change;
-    if (newQuantity >= 1 && newQuantity <= (product?.stock || 999)) {
-      setQuantity(newQuantity);
+    if (addToCart) {
+      addToCart({ ...product, quantity });
+      alert(`Added ${quantity} ${product.name} to cart!`);
     }
   };
 
-  const handleReviewSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      // In a real app, this would submit to the backend
-      const review = {
-        ...newReview,
-        id: Date.now(), // Temporary ID
-        created_at: new Date().toISOString()
-      };
-      setReviews([review, ...reviews]);
-      setNewReview({ user_name: '', user_email: '', rating: 5, comment: '' });
-      setShowReviewForm(false);
-    } catch (err) {
-      console.error('Error submitting review:', err);
+  const handleWishlistToggle = () => {
+    const isInWishlist = wishlist?.some(item => item.id === product.id);
+    if (isInWishlist) {
+      removeFromWishlist && removeFromWishlist(product.id);
+    } else {
+      addToWishlist && addToWishlist(product);
     }
   };
 
-  const renderStars = (rating, size = 'medium') => {
+  const renderStars = (rating) => {
     const stars = [];
     const fullStars = Math.floor(rating);
     const hasHalfStar = rating % 1 !== 0;
-    const emptyStars = 5 - fullStars - (hasHalfStar ? 1 : 0);
-    
-    const starClass = size === 'small' ? 'star-small' : 'star-medium';
     
     for (let i = 0; i < fullStars; i++) {
-      stars.push(<span key={`full-${i}`} className={`star ${starClass} filled`}>★</span>);
+      stars.push('★');
     }
-    
     if (hasHalfStar) {
-      stars.push(<span key="half" className={`star ${starClass} half`}>☆</span>);
+      stars.push('☆');
     }
     
-    for (let i = 0; i < emptyStars; i++) {
-      stars.push(<span key={`empty-${i}`} className={`star ${starClass} empty`}>☆</span>);
-    }
-    
-    return stars;
+    return stars.join('');
   };
 
   if (loading) {
     return (
-      <div className="product-detail-loading">
-        <div className="loading-spinner">
-          <div className="spinner"></div>
-          <p>Loading product details...</p>
+      <div className="product-detail-container">
+        <div style={{ textAlign: 'center', padding: '50px' }}>
+          <div>Loading product details...</div>
         </div>
       </div>
     );
   }
 
-  if (error || !product) {
+  if (!product) {
     return (
-      <div className="product-detail-error">
-        <div className="error-content">
-          <h2>Product Not Found</h2>
-          <p>{error || 'The product you are looking for does not exist.'}</p>
-          <Link to="/products" className="back-to-products-btn">
-            ← Back to Products
-          </Link>
+      <div className="product-detail-container">
+        <div style={{ textAlign: 'center', padding: '50px' }}>
+          <h2>Product not found</h2>
+          <button onClick={() => navigate('/products')} className="action-btn btn-primary">
+            Back to Products
+          </button>
         </div>
       </div>
     );
   }
+
+  const isInWishlist = wishlist?.some(item => item.id === product.id);
 
   return (
     <div className="product-detail-container">
-      {/* Breadcrumb */}
-      <nav className="breadcrumb">
-        <Link to="/">Home</Link>
-        <span> / </span>
-        <Link to="/products">Products</Link>
-        <span> / </span>
-        <Link to={`/products?category=${product.category}`}>{product.category}</Link>
-        <span> / </span>
-        <span className="current">{product.name}</span>
-      </nav>
-
-      <div className="product-detail">
-        <div className="product-images-section">
-          <div className="main-image">
-            <img 
-              src={productImages[selectedImage]} 
-              alt={product.name}
-              className="main-product-image"
-            />
-            {product.stock <= 0 && (
-              <div className="out-of-stock-overlay">Out of Stock</div>
-            )}
-          </div>
-          
-          <div className="image-thumbnails">
-            {productImages.map((image, index) => (
-              <div 
-                key={index}
-                className={`thumbnail ${selectedImage === index ? 'active' : ''}`}
-                onClick={() => setSelectedImage(index)}
-              >
-                <img src={image} alt={`${product.name} ${index + 1}`} />
-              </div>
-            ))}
-          </div>
+      <div className="product-detail-grid">
+        <div className="product-image-section">
+          <img
+            src={product.image}
+            alt={product.name}
+            className="product-main-image"
+            onError={(e) => {
+              e.target.src = 'https://via.placeholder.com/500x500?text=Product+Image';
+            }}
+          />
         </div>
 
         <div className="product-info-section">
-          <div className="product-header">
-            <h1 className="product-title">{product.name}</h1>
-            <div className="product-category">{product.category}</div>
-          </div>
-
+          <h1 className="product-title">{product.name}</h1>
+          <div className="product-price">₹{product.price}</div>
+          
           <div className="product-rating">
-            <div className="stars">
-              {renderStars(product.average_rating || 4.5)}
-            </div>
-            <span className="rating-text">
-              {product.average_rating || 4.5} ({product.total_ratings || 0} reviews)
-            </span>
+            <span className="rating-stars">{renderStars(product.rating)}</span>
+            <span>({product.rating}) • {product.reviews?.length || 0} reviews</span>
           </div>
 
-          <div className="product-price">
-            <span className="current-price">${parseFloat(product.price).toFixed(2)}</span>
-          </div>
+          <p className="product-description">{product.description}</p>
 
-          <div className="product-description">
-            <p>{product.description}</p>
-          </div>
-
-          <div className="product-stock">
-            <span className={`stock-status ${product.stock > 0 ? 'in-stock' : 'out-of-stock'}`}>
-              {product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}
-            </span>
-            {product.stock > 0 && (
-              <span className="shipping-info">✓ Free shipping on orders over $50</span>
-            )}
+          <div className="quantity-selector">
+            <span>Quantity:</span>
+            <button 
+              className="quantity-btn" 
+              onClick={() => handleQuantityChange(-1)}
+              disabled={quantity <= 1}
+            >
+              -
+            </button>
+            <input 
+              type="number" 
+              value={quantity} 
+              onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+              className="quantity-input"
+              min="1"
+              max={product.stock}
+            />
+            <button 
+              className="quantity-btn" 
+              onClick={() => handleQuantityChange(1)}
+              disabled={quantity >= product.stock}
+            >
+              +
+            </button>
+            <span style={{ color: '#666', marginLeft: '10px' }}>({product.stock} available)</span>
           </div>
 
           <div className="product-actions">
-            <div className="quantity-selector">
-              <label>Quantity:</label>
-              <div className="quantity-controls">
-                <button 
-                  onClick={() => handleQuantityChange(-1)}
-                  disabled={quantity <= 1}
-                  className="qty-btn"
-                >
-                  -
-                </button>
-                <input 
-                  type="number" 
-                  value={quantity} 
-                  onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
-                  min="1"
-                  max={product.stock}
-                  className="quantity-input"
-                />
-                <button 
-                  onClick={() => handleQuantityChange(1)}
-                  disabled={quantity >= product.stock}
-                  className="qty-btn"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-
-            <div className="action-buttons">
-              <button 
-                onClick={handleAddToCart}
-                disabled={product.stock <= 0}
-                className="add-to-cart-btn"
-              >
-                Add to Cart
-              </button>
-              
-              <button 
-                onClick={handleWishlistToggle}
-                className={`wishlist-btn ${isInWishlist(product.id) ? 'active' : ''}`}
-              >
-                {isInWishlist(product.id) ? '♥' : '♡'} Wishlist
-              </button>
-            </div>
-          </div>
-
-          <div className="product-features">
-            <div className="feature">
-              <span className="feature-icon">🚚</span>
-              <span>Free shipping on orders over $50</span>
-            </div>
-            <div className="feature">
-              <span className="feature-icon">↩️</span>
-              <span>30-day return policy</span>
-            </div>
-            <div className="feature">
-              <span className="feature-icon">🔒</span>
-              <span>Secure checkout</span>
-            </div>
-            <div className="feature">
-              <span className="feature-icon">📞</span>
-              <span>24/7 customer support</span>
-            </div>
-          </div>
-
-          <div className="social-sharing">
-            <span>Share this product:</span>
-            <div className="share-buttons">
-              <button className="share-btn facebook">Facebook</button>
-              <button className="share-btn twitter">Twitter</button>
-              <button className="share-btn pinterest">Pinterest</button>
-            </div>
+            <button 
+              className="action-btn btn-primary"
+              onClick={handleAddToCart}
+              disabled={product.stock === 0}
+            >
+              {product.stock === 0 ? 'Out of Stock' : 'Add to Cart'}
+            </button>
+            <button 
+              className="action-btn btn-secondary"
+              onClick={handleWishlistToggle}
+            >
+              {isInWishlist ? '♥ Remove from Wishlist' : '♡ Add to Wishlist'}
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Product Details Tabs */}
-      <div className="product-details-tabs">
-        <div className="tabs-header">
-          <button className="tab-btn active">Description</button>
-          <button className="tab-btn">Specifications</button>
-          <button className="tab-btn">Reviews ({reviews.length})</button>
-        </div>
-        
-        <div className="tab-content">
-          <div className="description-content">
-            <h3>Product Description</h3>
-            <p>{product.description}</p>
-            <h4>Key Features:</h4>
-            <ul>
-              <li>High-quality materials and construction</li>
-              <li>Designed for optimal performance</li>
-              <li>Easy to use and maintain</li>
-              <li>Backed by our quality guarantee</li>
-            </ul>
+      {/* Product Specifications */}
+      <div className="product-specs">
+        <h3 className="specs-title">Product Specifications</h3>
+        {Object.entries(product.specs || {}).map(([key, value]) => (
+          <div key={key} className="spec-item">
+            <span style={{ fontWeight: '600' }}>{key}:</span>
+            <span>{value}</span>
           </div>
-        </div>
+        ))}
       </div>
 
       {/* Reviews Section */}
       <div className="reviews-section">
-        <div className="reviews-header">
-          <h3>Customer Reviews</h3>
-          <button 
-            onClick={() => setShowReviewForm(!showReviewForm)}
-            className="write-review-btn"
-          >
-            Write a Review
-          </button>
-        </div>
-
-        {showReviewForm && (
-          <div className="review-form">
-            <h4>Write Your Review</h4>
-            <form onSubmit={handleReviewSubmit}>
-              <div className="form-group">
-                <label>Name *</label>
-                <input 
-                  type="text" 
-                  value={newReview.user_name}
-                  onChange={(e) => setNewReview({...newReview, user_name: e.target.value})}
-                  required
-                />
+        <h3 className="reviews-title">Customer Reviews</h3>
+        {product.reviews && product.reviews.length > 0 ? (
+          product.reviews.map(review => (
+            <div key={review.id} className="review-item">
+              <div className="review-header">
+                <span className="reviewer-name">{review.name}</span>
+                <span className="review-date">{review.date}</span>
               </div>
-              <div className="form-group">
-                <label>Email *</label>
-                <input 
-                  type="email" 
-                  value={newReview.user_email}
-                  onChange={(e) => setNewReview({...newReview, user_email: e.target.value})}
-                  required
-                />
+              <div className="product-rating">
+                <span className="rating-stars">{renderStars(review.rating)}</span>
               </div>
-              <div className="form-group">
-                <label>Rating *</label>
-                <select 
-                  value={newReview.rating}
-                  onChange={(e) => setNewReview({...newReview, rating: parseInt(e.target.value)})}
-                >
-                  <option value={5}>5 - Excellent</option>
-                  <option value={4}>4 - Very Good</option>
-                  <option value={3}>3 - Good</option>
-                  <option value={2}>2 - Fair</option>
-                  <option value={1}>1 - Poor</option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label>Review *</label>
-                <textarea 
-                  value={newReview.comment}
-                  onChange={(e) => setNewReview({...newReview, comment: e.target.value})}
-                  rows="4"
-                  required
-                />
-              </div>
-              <div className="form-actions">
-                <button type="submit" className="submit-review-btn">Submit Review</button>
-                <button 
-                  type="button" 
-                  onClick={() => setShowReviewForm(false)}
-                  className="cancel-review-btn"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
+              <p className="review-text">{review.comment}</p>
+            </div>
+          ))
+        ) : (
+          <p style={{ color: '#666' }}>No reviews yet. Be the first to review this product!</p>
         )}
-
-        <div className="reviews-list">
-          {reviews.length === 0 ? (
-            <p className="no-reviews">No reviews yet. Be the first to review this product!</p>
-          ) : (
-            reviews.map((review) => (
-              <div key={review.id} className="review-item">
-                <div className="review-header">
-                  <div className="reviewer-name">{review.user_name}</div>
-                  <div className="review-rating">
-                    {renderStars(review.rating, 'small')}
-                  </div>
-                </div>
-                <div className="review-date">
-                  {new Date(review.created_at).toLocaleDateString()}
-                </div>
-                <div className="review-comment">{review.comment}</div>
-              </div>
-            ))
-          )}
-        </div>
       </div>
-
-      {/* Related Products */}
-      {relatedProducts.length > 0 && (
-        <div className="related-products">
-          <h3>Related Products</h3>
-          <div className="related-products-grid">
-            {relatedProducts.map((relatedProduct) => (
-              <div key={relatedProduct.id} className="related-product-card">
-                <Link to={`/products/${relatedProduct.id}`}>
-                  <img 
-                    src={relatedProduct.image || '/placeholder.jpg'} 
-                    alt={relatedProduct.name}
-                  />
-                  <h4>{relatedProduct.name}</h4>
-                  <p className="related-product-price">${parseFloat(relatedProduct.price).toFixed(2)}</p>
-                  <div className="related-product-rating">
-                    {renderStars(4.0, 'small')} <span>(4.0)</span>
-                  </div>
-                </Link>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

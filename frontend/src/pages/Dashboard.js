@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import axios from 'axios';
+import axios from '../config/axiosConfig';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 
 // Import chart components
-import { Line, Bar, Doughnut } from 'react-chartjs-2';
+import { Line, Doughnut } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -34,7 +34,6 @@ ChartJS.register(
 );
 
 // Configuration constants
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:8000/api';
 const RETRY_ATTEMPTS = 3;
 const RETRY_DELAY = 1000;
 
@@ -94,11 +93,11 @@ const useDashboardData = () => {
         recentOrdersData,
         topProductsData,
       ] = await Promise.all([
-        executeWithRetry(() => axios.get(`${API_BASE_URL}/products/dashboard_stats/`, { headers })),
-        executeWithRetry(() => axios.get(`${API_BASE_URL}/orders/dashboard_stats/`, { headers })),
-        executeWithRetry(() => axios.get(`${API_BASE_URL}/users/dashboard_stats/`, { headers })),
-        executeWithRetry(() => axios.get(`${API_BASE_URL}/orders/recent_orders/`, { headers })),
-        executeWithRetry(() => axios.get(`${API_BASE_URL}/products/?ordering=-sales&limit=5`, { headers })),
+        executeWithRetry(() => axios.get('products/dashboard_stats/', { headers })),
+        executeWithRetry(() => axios.get('orders/dashboard_stats/', { headers })),
+        executeWithRetry(() => axios.get('users/dashboard_stats/', { headers })),
+        executeWithRetry(() => axios.get('orders/recent_orders/', { headers })),
+        executeWithRetry(() => axios.get('products/?ordering=-sales&limit=5', { headers })),
       ]);
 
       setStats({

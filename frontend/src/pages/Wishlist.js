@@ -7,7 +7,9 @@ function Wishlist({ wishlist, removeFromWishlist, addToCart }) {
     addToCart({ ...product, quantity: 1 });
   };
 
-  if (wishlist.length === 0) {
+  const safeWishlist = Array.isArray(wishlist) ? wishlist : [];
+
+  if (safeWishlist.length === 0) {
     return (
       <div className="container">
         <div className="wishlist-empty">
@@ -26,11 +28,11 @@ function Wishlist({ wishlist, removeFromWishlist, addToCart }) {
     <div className="container">
       <div className="wishlist-header">
         <h1>My Wishlist</h1>
-        <p>{wishlist.length} item{wishlist.length !== 1 ? 's' : ''} in your wishlist</p>
+        <p>{safeWishlist.length} item{safeWishlist.length !== 1 ? 's' : ''} in your wishlist</p>
       </div>
 
       <div className="wishlist-grid">
-        {wishlist.map((product) => (
+        {safeWishlist.map((product) => (
           <div key={product.id} className="wishlist-item">
             <div className="wishlist-item-image">
               <img

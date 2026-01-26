@@ -1,146 +1,304 @@
-import React, { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import RoleSwitcher from './RoleSwitcher';
+import axios from '../config/axiosConfig';
+import API_CONFIG from '../config/api';
 import './Navigation.css';
 
-function Navigation({ cartItems, cartCount, getCartTotal, wishlist = [] }) {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const { isAuthenticated, user, logout } = useAuth();
-  const [showUserMenu, setShowUserMenu] = useState(false);
+const Navigation = () => {
+    const { user, logout, isAuthenticated, role } = useAuth();
+    const navigate = useNavigate();
+    const location = useLocation();
+    const [searchQuery, setSearchQuery] = useState('');
+    const [cartCount, setCartCount] = useState(0);
+    const [wishlistCount, setWishlistCount] = useState(0);
+    const [showUserMenu, setShowUserMenu] = useState(false);
+    const [showMobileMenu, setShowMobileMenu] = useState(false);
+    const [categories, setCategories] = useState([]);
+    
+    const userMenuRef = useRef(null);
 
-  const isActive = (path) => location.pathname === path;
+    useEffect(() => {
+        if (isAuthenticated) {
+            fetchCartCount();
+            fetchWishlistCount();
+        }
+        fetchCategories();
+    }, [isAuthenticated]);
 
-  const handleLogout = () => {
-    logout();
-    setShowUserMenu(false);
-    navigate('/');
-  };
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
+                setShowUserMenu(false);
+            }
+        };
 
-  return (
-    <nav className="navbar">
-      <div className="nav-container">
-        <Link to="/" className="nav-logo">
-          <span className="logo-icon">🛍️</span>
-          EcommercePro
-        </Link>
-        <ul className="nav-menu">
-          <li className="nav-item">
-            <Link 
-              to="/" 
-              className={`nav-link ${isActive('/') ? 'active' : ''}`}
-            >
-              Home
-            </Link>
-          </li>
-          <li className="nav-item">
-            <Link 
-              to="/products" 
-              className={`nav-link ${isActive('/products') ? 'active' : ''}`}
-            >
-              Products
-            </Link>
-          </li>
-          <li className="nav-item">
-            <Link 
-              to="/cart" 
-              className={`nav-link cart-link ${isActive('/cart') ? 'active' : ''}`}
-            >
-              <span className="cart-icon">🛒</span>
-              Cart ({cartCount})
-              {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
-            </Link>
-          </li>
-          <li className="nav-item">
-            <Link 
-              to="/wishlist" 
-              className={`nav-link ${isActive('/wishlist') ? 'active' : ''}`}
-              title="Wishlist"
-            >
-              <span className="wishlist-icon">♥</span>
-              Wishlist ({wishlist.length})
-            </Link>
-          </li>
-          {isAuthenticated ? (
-            <li className="nav-item user-menu-container">
-              <button 
-                onClick={() => setShowUserMenu(!showUserMenu)}
-                className="user-menu-trigger"
-              >
-                <span className="user-avatar">👤</span>
-                {user?.username || 'User'}
-                <span className="dropdown-arrow">▼</span>
-              </button>
-              {showUserMenu && (
-                <div className="user-dropdown-menu">
-                  <Link to="/dashboard" className="dropdown-item" onClick={() => setShowUserMenu(false)}>
-                    📊 Dashboard
-                  </Link>
-                  <Link to="/orders" className="dropdown-item" onClick={() => setShowUserMenu(false)}>
-                    📦 My Orders
-                  </Link>
-                  <Link to="/profile" className="dropdown-item" onClick={() => setShowUserMenu(false)}>
-                    ⚙️ Profile Settings
-                  </Link>
-                  <hr className="dropdown-separator" />
-                  <button onClick={handleLogout} className="dropdown-item logout-btn">
-                    🚪 Logout
-                  </button>
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const fetchCartCount = async () => {
+        try {
+            const response = await axios.get(API_CONFIG.ENDPOINTS.CART);
+            setCartCount(response.data.total_items || 0);
+        } catch (error) {
+            console.error('Error fetching cart count:', error);
+        }
+    };
+
+    const fetchWishlistCount = async () => {
+        try {
+            const response = await axios.get(API_CONFIG.ENDPOINTS.WISHLIST);
+            setWishlistCount(response.data.products?.length || 0);
+        } catch (error) {
+            console.error('Error fetching wishlist count:', error);
+        }
+    };
+
+    const fetchCategories = async () => {
+        try {
+            const response = await axios.get(API_CONFIG.ENDPOINTS.PRODUCT_CATEGORIES);
+            setCategories(response.data || []);
+        } catch (error) {
+            console.error('Error fetching categories:', error);
+        }
+    };
+
+    const handleSearch = (e) => {
+        e.preventDefault();
+        if (searchQuery.trim()) {
+            navigate(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
+            setSearchQuery('');
+        }
+    };
+
+    const handleLogout = async () => {
+        try {
+            await logout();
+            navigate('/login');
+            setShowUserMenu(false);
+        } catch (error) {
+            console.error('Logout error:', error);
+        }
+    };
+
+    const getUserDisplayName = () => {
+        if (!user) return '';
+        return user.first_name || user.username || 'User';
+    };
+
+    return (
+        <nav className="navigation">
+            {/* Top Bar */}
+            <div className="nav-top-bar">
+                <div className="container">
+                    <div className="nav-top-content">
+                        <div className="nav-top-left">
+                            <span>Free shipping on orders over $50!</span>
+                        </div>
+                        <div className="nav-top-right">
+                            {isAuthenticated ? (
+                                <RoleSwitcher />
+                            ) : (
+                                <div className="auth-links">
+                                    <Link to="/login">Login</Link>
+                                    <span>|</span>
+                                    <Link to="/register">Register</Link>
+                                </div>
+                            )}
+                        </div>
+                    </div>
                 </div>
-              )}
-            </li>
-          ) : (
-            <>
-              <li className="nav-item">
-                <Link to="/login" className={`nav-link ${isActive('/login') ? 'active' : ''}`}>
-                  🔑 Login
-                </Link>
-              </li>
-              <li className="nav-item">
-                <Link to="/register" className={`nav-link cta-link ${isActive('/register') ? 'active' : ''}`}>
-                  ✨ Register
-                </Link>
-              </li>
-            </>
-          )}
-        </ul>
-      </div>
-      
-      {/* Cart Dropdown Preview */}
-      {cartItems.length > 0 && (
-        <div className="cart-dropdown">
-          <div className="cart-dropdown-header">
-            <h4>Cart Items ({cartItems.length})</h4>
-            <span className="cart-total">Total: ${getCartTotal.toFixed(2)}</span>
-          </div>
-          <div className="cart-dropdown-items">
-            {cartItems.slice(0, 3).map((item, index) => (
-              <div key={item.id || index} className="cart-dropdown-item">
-                <img
-                  src={item.image || '/placeholder.jpg'}
-                  alt={item.name}
-                  className="dropdown-item-image"
-                />
-                <div className="dropdown-item-details">
-                  <h5 className="dropdown-item-name">{item.name}</h5>
-                  <p className="dropdown-item-price">${item.price} x {item.quantity}</p>
+            </div>
+
+            {/* Main Navigation */}
+            <div className="nav-main">
+                <div className="container">
+                    <div className="nav-content">
+                        {/* Logo */}
+                        <Link to="/" className="nav-logo">
+                            <h2>E-Store</h2>
+                        </Link>
+
+                        {/* Search Bar */}
+                        <form className="nav-search" onSubmit={handleSearch}>
+                            <input
+                                type="text"
+                                placeholder="Search products..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="search-input"
+                            />
+                            <button type="submit" className="search-btn">
+                                🔍
+                            </button>
+                        </form>
+
+                        {/* Navigation Actions */}
+                        <div className="nav-actions">
+                            {isAuthenticated && (
+                                <>
+                                    {/* Wishlist */}
+                                    <Link to="/wishlist" className="nav-item">
+                                        ♥
+                                        {wishlistCount > 0 && (
+                                            <span className="badge">{wishlistCount}</span>
+                                        )}
+                                    </Link>
+
+                                    {/* Cart */}
+                                    <Link to="/cart" className="nav-item">
+                                        🛒
+                                        {cartCount > 0 && (
+                                            <span className="badge">{cartCount}</span>
+                                        )}
+                                    </Link>
+                                    
+                                    {/* Role-specific links */}
+                                    {role === 'seller' && (
+                                        <Link to="/dashboard" className="nav-item seller-link">
+                                            🏪 Seller
+                                        </Link>
+                                    )}
+                                    
+                                    {role === 'admin' && (
+                                        <Link to="/dashboard" className="nav-item admin-link">
+                                            👑 Admin
+                                        </Link>
+                                    )}
+
+                                    {/* User Menu */}
+                                    <div className="user-menu-container" ref={userMenuRef}>
+                                        <button
+                                            className="user-menu-btn"
+                                            onClick={() => setShowUserMenu(!showUserMenu)}
+                                        >
+                                            👤
+                                        </button>
+
+                                        {showUserMenu && (
+                                            <div className="user-menu-dropdown">
+                                                <div className="user-info">
+                                                    <p className="user-name">{getUserDisplayName()}</p>
+                                                    <p className="user-role">{role?.replace('_', ' ')}</p>
+                                                </div>
+                                                <hr />
+                                                <Link to="/profile" onClick={() => setShowUserMenu(false)}>
+                                                    👤 Profile
+                                                </Link>
+                                                <button
+                                                    className="logout-btn"
+                                                    onClick={handleLogout}
+                                                >
+                                                    🚪 Logout
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+                                </>
+                            )}
+
+                            {/* Mobile Menu Toggle */}
+                            <button
+                                className="mobile-menu-toggle"
+                                onClick={() => setShowMobileMenu(!showMobileMenu)}
+                            >
+                                ☰
+                            </button>
+                        </div>
+                    </div>
                 </div>
-              </div>
-            ))}
-            {cartItems.length > 3 && (
-              <div className="cart-dropdown-more">
-                +{cartItems.length - 3} more items
-              </div>
+            </div>
+
+            {/* Category Navigation */}
+            <div className="nav-categories">
+                <div className="container">
+                    <div className="category-list">
+                        <Link
+                            to="/products"
+                            className={location.pathname === '/products' ? 'active' : ''}
+                        >
+                            All Products
+                        </Link>
+                        {categories.slice(0, 6).map((category, index) => (
+                            <Link
+                                key={index}
+                                to={`/products?category=${category}`}
+                                className={location.search.includes(`category=${category}`) ? 'active' : ''}
+                            >
+                                {category}
+                            </Link>
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            {/* Mobile Menu */}
+            {showMobileMenu && (
+                <div className="mobile-menu">
+                    <div className="mobile-menu-content">
+                        <div className="mobile-search">
+                            <form onSubmit={handleSearch}>
+                                <input
+                                    type="text"
+                                    placeholder="Search products..."
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                />
+                                <button type="submit">🔍</button>
+                            </form>
+                        </div>
+                        
+                        <div className="mobile-nav-links">
+                            <Link to="/" onClick={() => setShowMobileMenu(false)}>
+                                Home
+                            </Link>
+                            <Link to="/products" onClick={() => setShowMobileMenu(false)}>
+                                Products
+                            </Link>
+                            {isAuthenticated && (
+                                <>
+                                    <Link to="/dashboard" onClick={() => setShowMobileMenu(false)}>
+                                        Dashboard
+                                    </Link>
+                                    <Link to="/wishlist" onClick={() => setShowMobileMenu(false)}>
+                                        Wishlist ({wishlistCount})
+                                    </Link>
+                                    <Link to="/cart" onClick={() => setShowMobileMenu(false)}>
+                                        Cart ({cartCount})
+                                    </Link>
+                                    <Link to="/profile" onClick={() => setShowMobileMenu(false)}>
+                                        Profile
+                                    </Link>
+                                    <button
+                                        className="mobile-logout-btn"
+                                        onClick={() => {
+                                            handleLogout();
+                                            setShowMobileMenu(false);
+                                        }}
+                                    >
+                                        Logout
+                                    </button>
+                                </>
+                            )}
+                        </div>
+                        
+                        {!isAuthenticated && (
+                            <div className="mobile-auth">
+                                <Link to="/login" onClick={() => setShowMobileMenu(false)}>
+                                    Login
+                                </Link>
+                                <Link to="/register" onClick={() => setShowMobileMenu(false)}>
+                                    Register
+                                </Link>
+                            </div>
+                        )}
+                    </div>
+                </div>
             )}
-          </div>
-          <div className="cart-dropdown-actions">
-            <Link to="/cart" className="view-cart-btn">View Cart</Link>
-            <Link to="/checkout" className="checkout-btn">Checkout</Link>
-          </div>
-        </div>
-      )}
-    </nav>
-  );
-}
+        </nav>
+    );
+};
 
 export default Navigation;

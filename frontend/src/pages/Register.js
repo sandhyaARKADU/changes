@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
-import API_CONFIG from '../config/api';
+import { useAuth } from '../hooks/useAuth';
 import './Register.css';
 
-const API_BASE = API_CONFIG.BASE_URL;
-
 function Register() {
+    const { register } = useAuth();
     const [formData, setFormData] = useState({
         username: '',
         email: '',
@@ -14,6 +12,7 @@ function Register() {
         confirmPassword: '',
         firstName: '',
         lastName: '',
+        role: 'buyer',
         acceptTerms: false
     });
     const [errors, setErrors] = useState({});
@@ -107,6 +106,8 @@ function Register() {
     };
 
     const showSuccessModal = (user) => {
+        console.log('Showing success modal for user:', user);
+        
         // Create modal overlay
         const modalOverlay = document.createElement('div');
         modalOverlay.className = 'success-modal-overlay';
@@ -120,6 +121,7 @@ function Register() {
                         <h3>Welcome, ${user.first_name} ${user.last_name}!</h3>
                         <p><strong>Username:</strong> ${user.username}</p>
                         <p><strong>Email:</strong> ${user.email}</p>
+                        <p><strong>Role:</strong> ${user.role || formData.role}</p>
                         <p><strong>Member since:</strong> ${new Date().toLocaleDateString()}</p>
                     </div>
                 </div>
@@ -132,6 +134,7 @@ function Register() {
         `;
 
         document.body.appendChild(modalOverlay);
+        console.log('Modal added to DOM');
 
         // Add event listeners
         const exploreBtn = modalOverlay.querySelector('.explore-btn');
@@ -139,73 +142,117 @@ function Register() {
         const closeBtn = modalOverlay.querySelector('.modal-close');
 
         const closeModal = () => {
+            console.log('Closing modal and navigating...');
             document.body.removeChild(modalOverlay);
-            navigate('/', { replace: true });
+            // Navigate based on role
+            const userRole = user.role || formData.role;
+            console.log('User role for navigation:', userRole);
+            
+            if (userRole === 'delivery') {
+                console.log('Navigating to delivery dashboard');
+                navigate('/delivery-dashboard', { replace: true });
+            } else if (userRole === 'seller') {
+                console.log('Navigating to seller dashboard');
+                navigate('/seller-dashboard', { replace: true });
+            } else {
+                console.log('Navigating to buyer dashboard');
+                navigate('/dashboard', { replace: true });
+            }
         };
 
-        exploreBtn.addEventListener('click', closeModal);
-        dashboardBtn.addEventListener('click', () => {
+        exploreBtn.addEventListener('click', () => {
+            console.log('Explore button clicked');
             document.body.removeChild(modalOverlay);
-            navigate('/dashboard', { replace: true });
+            navigate('/', { replace: true });
         });
+        
+        dashboardBtn.addEventListener('click', () => {
+            console.log('Dashboard button clicked');
+            document.body.removeChild(modalOverlay);
+            // Navigate based on role
+            const userRole = user.role || formData.role;
+            console.log('User role for dashboard navigation:', userRole);
+            
+            if (userRole === 'delivery') {
+                console.log('Navigating to delivery dashboard');
+                navigate('/delivery-dashboard', { replace: true });
+            } else if (userRole === 'seller') {
+                console.log('Navigating to seller dashboard');
+                navigate('/seller-dashboard', { replace: true });
+            } else {
+                console.log('Navigating to buyer dashboard');
+                navigate('/dashboard', { replace: true });
+            }
+        });
+        
         closeBtn.addEventListener('click', closeModal);
 
         // Auto-close after 10 seconds
-        setTimeout(closeModal, 10000);
+        setTimeout(() => {
+            console.log('Auto-closing modal after 10 seconds');
+            if (document.body.contains(modalOverlay)) {
+                closeModal();
+            }
+        }, 10000);
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         
+        console.log('Form submitted with data:', formData);
+        
         if (!validateForm()) {
+            console.log('Form validation failed:', errors);
             return;
         }
         
         setLoading(true);
+        console.log('Starting registration process...');
         
         try {
-            const response = await axios.post(`${API_BASE}/users/register/`, {
+            const registrationData = {
                 username: formData.username,
                 email: formData.email,
                 password: formData.password,
                 first_name: formData.firstName,
-                lastname: formData.lastName
-            });
+                last_name: formData.lastName,
+                role: formData.role
+            };
             
-            const { user, access, refresh } = response.data;
+            console.log('Sending registration data:', registrationData);
             
-            // Store tokens
-            localStorage.setItem('token', access);
-            localStorage.setItem('refresh_token', refresh);
-            localStorage.setItem('user', JSON.stringify(user));
+            const result = await register(registrationData);
             
-            // Show success modal
-            showSuccessModal(user);
+            console.log('Registration result:', result);
             
+            if (result.success) {
+                console.log('Registration successful, showing modal...');
+                // Show success modal
+                showSuccessModal(result.user);
+                setLoading(false);
+            } else {
+                console.log('Registration failed:', result);
+                // Handle registration errors
+                if (result.errors) {
+                    const newErrors = {};
+                    Object.keys(result.errors).forEach(key => {
+                        const errorValue = result.errors[key];
+                        newErrors[key] = Array.isArray(errorValue) ? errorValue[0] : String(errorValue);
+                    });
+                    setErrors(newErrors);
+                } else {
+                    setErrors({ general: result.error || 'Registration failed. Please try again.' });
+                }
+                setLoading(false);
+            }
         } catch (error) {
             console.error('Registration failed:', error);
-            
-            const errorData = error.response?.data;
-            let errorMessage = 'Registration failed. Please try again.';
-            
-            if (error.message === 'Network Error' || !error.response) {
-                errorMessage = 'Network error. Please check your connection and try again.';
-            } else if (errorData) {
-                if (errorData.username) {
-                    setErrors({ username: 'This username is already taken.' });
-                } else if (errorData.email) {
-                    setErrors({ email: 'This email is already registered.' });
-                } else {
-                    errorMessage = Object.values(errorData).flat().join(', ');
-                }
-            }
-            
-            setErrors(prev => ({ ...prev, general: errorMessage }));
+            setErrors({ general: 'Registration failed. Please try again.' });
             
             // Show error notification
             const notification = document.createElement('div');
             notification.className = 'auth-notification error';
-            notification.textContent = errorMessage;
+            notification.textContent = 'Registration failed. Please try again.';
             document.body.appendChild(notification);
             
             setTimeout(() => {
@@ -213,7 +260,6 @@ function Register() {
                     document.body.removeChild(notification);
                 }
             }, 3000);
-        } finally {
             setLoading(false);
         }
     };
@@ -270,6 +316,36 @@ function Register() {
                             {errors.general}
                         </div>
                     )}
+
+                    <div className="role-selection">
+                        <h3>Select Your Role</h3>
+                        <div className="role-options">
+                            <div 
+                                className={`role-option ${formData.role === 'buyer' ? 'selected' : ''}`}
+                                onClick={() => setFormData(prev => ({ ...prev, role: 'buyer' }))}
+                            >
+                                <div className="role-icon">🛒</div>
+                                <div className="role-title">Buyer</div>
+                                <div className="role-description">Shop and purchase products</div>
+                            </div>
+                            <div 
+                                className={`role-option ${formData.role === 'seller' ? 'selected' : ''}`}
+                                onClick={() => setFormData(prev => ({ ...prev, role: 'seller' }))}
+                            >
+                                <div className="role-icon">🏪</div>
+                                <div className="role-title">Seller</div>
+                                <div className="role-description">Sell your products online</div>
+                            </div>
+                            <div 
+                                className={`role-option ${formData.role === 'delivery' ? 'selected' : ''}`}
+                                onClick={() => setFormData(prev => ({ ...prev, role: 'delivery' }))}
+                            >
+                                <div className="role-icon">🚚</div>
+                                <div className="role-title">Delivery Boy</div>
+                                <div className="role-description">Deliver orders to customers</div>
+                            </div>
+                        </div>
+                    </div>
 
                     <form onSubmit={handleSubmit} className="register-form">
                         <div className="name-fields">

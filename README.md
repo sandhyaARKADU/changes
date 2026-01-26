@@ -386,3 +386,4 @@ Lines 9-21: UserRegistrationSerializer also uses the built-in User model, with c
 Backend to Database Connection
 The backend connects to the database via the configuration in backend/config/settings.py, as previously explained. Django's ORM (Object-Relational Mapping) handles the actual connections in views and models - for example, in backend/users/views.py, User.objects.all() queries the database, and in backend/users/views.py, User.objects.get(email=username) retrieves user data.
 # fullstackecommerce
+# fullstackecommerce

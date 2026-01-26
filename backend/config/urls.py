@@ -20,7 +20,10 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/products/', include('products.urls')),
     path('api/orders/', include('orders.urls')),
-    path('api/', include('users.urls')),
+    path('api/users/', include('users.urls')),
+    path('users/', include('users.urls')),
+    path('api/payments/', include('payments.urls')),
+    path('api/analytics/', include('analytics.urls')),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
 ]
 

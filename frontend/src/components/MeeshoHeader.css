@@ -1,0 +1,283 @@
+.meesho-header {
+  background: white;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+/* Top Bar */
+.header-top {
+  background: #f8f9fa;
+  border-bottom: 1px solid #e0e0e0;
+  font-size: 0.875rem;
+}
+
+.top-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+}
+
+.top-left span {
+  color: #666;
+}
+
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.top-right a {
+  color: #666;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.top-right a:hover {
+  color: #f43397;
+}
+
+.top-right span {
+  color: #ccc;
+}
+
+/* Main Header */
+.header-main {
+  padding: 16px 0;
+}
+
+.main-content {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+/* Logo */
+.logo img {
+  height: 36px;
+  width: auto;
+}
+
+/* Search */
+.search-container {
+  flex: 1;
+  max-width: 500px;
+}
+
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: #f8f9fa;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+
+.search-box:focus-within {
+  border-color: #f43397;
+  background: white;
+  box-shadow: 0 0 0 3px rgba(244, 51, 151, 0.1);
+}
+
+.search-box input {
+  flex: 1;
+  padding: 12px 16px;
+  border: none;
+  background: transparent;
+  font-size: 14px;
+  outline: none;
+}
+
+.search-box input::placeholder {
+  color: #999;
+}
+
+.search-btn {
+  padding: 12px 16px;
+  border: none;
+  background: transparent;
+  color: #666;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.search-btn:hover {
+  color: #f43397;
+}
+
+/* Header Actions */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.mobile-app {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #666;
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.mobile-app:hover {
+  color: #f43397;
+}
+
+.supplier-link {
+  color: #666;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.supplier-link:hover {
+  color: #f43397;
+}
+
+/* User Actions */
+.user-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.user-menu {
+  position: relative;
+  cursor: pointer;
+}
+
+.profile-icon,
+.login-btn,
+.cart-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #666;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+.profile-icon:hover,
+.login-btn:hover,
+.cart-link:hover {
+  color: #f43397;
+}
+
+/* Dropdown Menu */
+.dropdown-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  min-width: 160px;
+  z-index: 1001;
+  margin-top: 8px;
+}
+
+.dropdown-menu a,
+.dropdown-menu button {
+  display: block;
+  width: 100%;
+  padding: 12px 16px;
+  color: #333;
+  text-decoration: none;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.dropdown-menu a:hover,
+.dropdown-menu button:hover {
+  background-color: #f8f9fa;
+}
+
+/* Categories Navigation */
+.categories-nav {
+  background: white;
+  border-bottom: 1px solid #e0e0e0;
+  padding: 12px 0;
+}
+
+.categories-list {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.categories-list::-webkit-scrollbar {
+  display: none;
+}
+
+.category-link {
+  color: #333;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: color 0.2s;
+}
+
+.category-link:hover {
+  color: #f43397;
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+  .header-top {
+    display: none;
+  }
+  
+  .main-content {
+    gap: 12px;
+  }
+  
+  .search-container {
+    max-width: none;
+  }
+  
+  .mobile-app,
+  .supplier-link {
+    display: none;
+  }
+  
+  .header-actions {
+    gap: 16px;
+  }
+  
+  .profile-icon span,
+  .login-btn span,
+  .cart-link span {
+    display: none;
+  }
+
+  .categories-nav {
+    padding: 8px 0;
+  }
+
+  .categories-list {
+    gap: 16px;
+  }
+
+  .category-link {
+    font-size: 13px;
+  }
+}

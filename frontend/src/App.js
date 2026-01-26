@@ -1,122 +1,117 @@
-import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import './config/axiosConfig'; // Initialize axios configuration
+import React, { useState } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import './config/axiosConfig';
 import ProductList from './pages/ProductList';
 import ProductDetail from './pages/ProductDetail';
 import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
 import Home from './pages/Home';
+import MeeshoHome from './pages/MeeshoHome';
+import BuyerHome from './pages/BuyerHome';
+import SellerHome from './pages/SellerHome';
+import DeliveryHome from './pages/DeliveryHome';
 import Login from './pages/Login';
-import Register from './pages/Register';
-import Dashboard from './pages/Dashboard';
+import RoleRegister from './pages/RoleRegister';
+import RoleDashboard from './pages/RoleDashboard';
+import AdminDashboard from './pages/dashboards/AdminDashboard';
+import SellerDashboard from './pages/dashboards/SellerDashboard';
+import BuyerDashboard from './pages/dashboards/BuyerDashboard';
+import DeliveryDashboard from './pages/dashboards/DeliveryDashboard';
 import Wishlist from './pages/Wishlist';
+import UserProfile from './pages/UserProfile';
+import OrderDetails from './pages/OrderDetails';
+import OrdersList from './pages/OrdersList';
+import ForgotPassword from './pages/ForgotPassword';
+import AddressManagement from './pages/AddressManagement';
 import Navigation from './components/Navigation';
+import MeeshoHeader from './components/MeeshoHeader';
+import RoleSidebar from './components/RoleSidebar';
 import PrivateRoute from './components/PrivateRoute';
-import { AuthProvider } from './hooks/useAuth';
+import { AuthProvider, useAuth } from './hooks/useAuth';
+import { CartProvider, useCart } from './hooks/useCart';
+import { DashboardProvider } from './contexts/DashboardContext';
+import './styles/variables.css';
 import './App.css';
 
-function App() {
-  const [cart, setCart] = useState([]);
-  const [wishlist, setWishlist] = useState([]);
+// Role-based Home Page Router
+function HomePageRouter() {
+  const { role } = useAuth();
+  
+  // Normalize role name (delivery_boy -> delivery)
+  let normalizedRole = role;
+  if (normalizedRole === 'delivery_boy') {
+    normalizedRole = 'delivery';
+  }
+
+  switch(normalizedRole) {
+    case 'admin':
+      return <AdminDashboard />;
+    case 'seller':
+      return <SellerHome />;
+    case 'delivery':
+      return <DeliveryHome />;
+    case 'buyer':
+    default:
+      return <BuyerHome />;
+  }
+}
+
+// Role-specific route components
+function RoleSpecificHome({ requiredRole, children }) {
+  const { role, isAuthenticated } = useAuth();
+  
+  // Normalize role name (delivery_boy -> delivery)
+  let normalizedRole = role;
+  if (normalizedRole === 'delivery_boy') {
+    normalizedRole = 'delivery';
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (normalizedRole !== requiredRole) {
+    return <Navigate to="/" replace />;
+  }
+
+  return children;
+}
+
+function AppContent() {
+  const { isAuthenticated, role } = useAuth();
+  const { cart, wishlist, addToCart, updateCartQuantity, removeFromCart, clearCart, addToWishlist, removeFromWishlist, getCartTotal, getCartCount } = useCart();
   const [recentlyViewed, setRecentlyViewed] = useState([]);
-
-  // Load cart and wishlist from localStorage on component mount
-  useEffect(() => {
-    const savedCart = localStorage.getItem('cart');
-    if (savedCart) {
-      setCart(JSON.parse(savedCart));
-    }
-
-    const savedWishlist = localStorage.getItem('wishlist');
-    if (savedWishlist) {
-      setWishlist(JSON.parse(savedWishlist));
-    }
-  }, []);
-
-  // Save cart to localStorage whenever cart changes
-  useEffect(() => {
-    localStorage.setItem('cart', JSON.stringify(cart));
-  }, [cart]);
-
-  // Save wishlist to localStorage whenever wishlist changes
-  useEffect(() => {
-    localStorage.setItem('wishlist', JSON.stringify(wishlist));
-  }, [wishlist]);
-
-  const addToCart = (product) => {
-    setCart(prevCart => {
-      const existingItem = prevCart.find(item => item.id === product.id);
-      if (existingItem) {
-        return prevCart.map(item =>
-          item.id === product.id
-            ? { ...item, quantity: (item.quantity || 1) + (product.quantity || 1) }
-            : item
-        );
-      }
-      return [...prevCart, { ...product, quantity: product.quantity || 1 }];
-    });
-  };
-
-  const updateCartQuantity = (productId, quantity) => {
-    if (quantity <= 0) {
-      removeFromCart(productId);
-      return;
-    }
-    setCart(prevCart =>
-      prevCart.map(item =>
-        item.id === productId ? { ...item, quantity } : item
-      )
-    );
-  };
-
-  const removeFromCart = (productId) => {
-    setCart(prevCart => prevCart.filter(item => item.id !== productId));
-  };
-
-  const addToWishlist = (product) => {
-    setWishlist(prev => {
-      if (!prev.find(item => item.id === product.id)) {
-        return [...prev, product];
-      }
-      return prev;
-    });
-  };
-
-  const removeFromWishlist = (productId) => {
-    setWishlist(prev => prev.filter(item => item.id !== productId));
-  };
 
   const addToRecentlyViewed = (product) => {
     setRecentlyViewed(prev => {
       const filtered = prev.filter(item => item.id !== product.id);
-      return [product, ...filtered].slice(0, 10); // Keep only last 10 items
+      return [product, ...filtered].slice(0, 10);
     });
   };
 
-  // Cart helpers
   const cartItems = cart;
-  const cartCount = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
-  const getCartTotal = cart.reduce((sum, item) => sum + (parseFloat(item.price) * (item.quantity || 1)), 0);
+  const cartCount = getCartCount();
+  const cartTotal = getCartTotal();
 
   return (
-    <AuthProvider>
-      <Router>
-        <Navigation
-          cartItems={cartItems}
-          cartCount={cartCount}
-          getCartTotal={getCartTotal}
-          wishlist={wishlist}
-        />
+    <div className="app-layout">
+      {isAuthenticated && <RoleSidebar />}
+      <div className={`main-content ${isAuthenticated ? 'with-sidebar' : ''}`}>
+        {!isAuthenticated && <MeeshoHeader />}
         <Routes>
-          <Route 
-            path="/" 
+          <Route
+            path="/"
             element={
-              <Home 
-                addToCart={addToCart}
-                addToWishlist={addToWishlist}
-                recentlyViewed={recentlyViewed}
-              />
-            } 
+              isAuthenticated ? (
+                <HomePageRouter />
+              ) : (
+                <MeeshoHome
+                  addToCart={addToCart}
+                  addToWishlist={addToWishlist}
+                  recentlyViewed={recentlyViewed}
+                />
+              )
+            }
           />
           <Route 
             path="/products" 
@@ -149,7 +144,7 @@ function App() {
                 cart={cart}
                 updateCartQuantity={updateCartQuantity}
                 removeFromCart={removeFromCart}
-                getCartTotal={getCartTotal}
+                getCartTotal={cartTotal}
               />
             }
           />
@@ -169,19 +164,19 @@ function App() {
               <PrivateRoute>
                 <Checkout 
                   cart={cart}
-                  getCartTotal={getCartTotal}
-                  clearCart={() => setCart([])}
+                  getCartTotal={cartTotal}
+                  clearCart={clearCart}
                 />
               </PrivateRoute>
             } 
           />
-          <Route 
-            path="/dashboard" 
+          <Route
+            path="/dashboard"
             element={
               <PrivateRoute>
-                <Dashboard />
+                <RoleDashboard />
               </PrivateRoute>
-            } 
+            }
           />
           <Route 
             path="/login" 
@@ -195,12 +190,137 @@ function App() {
             path="/register" 
             element={
               <PrivateRoute requireAuth={false}>
-                <Register />
+                <RoleRegister />
               </PrivateRoute>
             } 
           />
+          <Route 
+            path="/forgot-password" 
+            element={<ForgotPassword />} 
+          />
+          <Route 
+            path="/profile" 
+            element={
+              <PrivateRoute>
+                <UserProfile />
+              </PrivateRoute>
+            } 
+          />
+          <Route 
+            path="/orders/:orderId" 
+            element={
+              <PrivateRoute>
+                <OrderDetails />
+              </PrivateRoute>
+            } 
+          />
+          <Route
+            path="/addresses"
+            element={
+              <PrivateRoute>
+                <AddressManagement />
+              </PrivateRoute>
+            }
+          />
+          {/* Buyer Routes */}
+          <Route
+            path="/orders"
+            element={
+              <PrivateRoute>
+                <OrdersList />
+              </PrivateRoute>
+            }
+          />
+          {/* Seller Routes */}
+          <Route
+            path="/my-products"
+            element={
+              <PrivateRoute>
+                <SellerDashboard />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/my-orders"
+            element={
+              <PrivateRoute>
+                <SellerDashboard />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/inventory"
+            element={
+              <PrivateRoute>
+                <SellerDashboard />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/analytics"
+            element={
+              <PrivateRoute>
+                <SellerDashboard />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/seller"
+            element={
+              <RoleSpecificHome requiredRole="seller">
+                <SellerHome />
+              </RoleSpecificHome>
+            }
+          />
+          {/* Delivery Routes */}
+          <Route
+            path="/deliveries"
+            element={
+              <PrivateRoute>
+                <DeliveryDashboard />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/route-map"
+            element={
+              <PrivateRoute>
+                <DeliveryDashboard />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/earnings"
+            element={
+              <PrivateRoute>
+                <DeliveryDashboard />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/delivery"
+            element={
+              <RoleSpecificHome requiredRole="delivery">
+                <DeliveryHome />
+              </RoleSpecificHome>
+            }
+          />
         </Routes>
-      </Router>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <CartProvider>
+        <DashboardProvider>
+          <Router>
+            <AppContent />
+          </Router>
+        </DashboardProvider>
+      </CartProvider>
     </AuthProvider>
   );
 }

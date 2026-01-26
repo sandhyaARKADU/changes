@@ -15,6 +15,7 @@ class Command(BaseCommand):
                 'price': 999.99,
                 'stock': 25,
                 'category': 'Electronics',
+                'image': 'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=400&h=400&fit=crop',
             },
             {
                 'name': 'MacBook Air M2',
@@ -22,6 +23,7 @@ class Command(BaseCommand):
                 'price': 1199.99,
                 'stock': 15,
                 'category': 'Electronics',
+                'image': 'https://images.unsplash.com/photo-1541807084-5c52b6b3adef?w=400&h=400&fit=crop',
             },
             {
                 'name': 'Sony WH-1000XM5 Headphones',
@@ -29,6 +31,7 @@ class Command(BaseCommand):
                 'price': 399.99,
                 'stock': 40,
                 'category': 'Electronics',
+                'image': 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&h=400&fit=crop',
             },
             {
                 'name': 'Samsung 55" 4K Smart TV',
@@ -36,6 +39,7 @@ class Command(BaseCommand):
                 'price': 649.99,
                 'stock': 12,
                 'category': 'Electronics',
+                'image': 'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?w=400&h=400&fit=crop',
             },
             
             # Clothing
@@ -45,6 +49,7 @@ class Command(BaseCommand):
                 'price': 29.99,
                 'stock': 100,
                 'category': 'Clothing',
+                'image': 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=400&fit=crop',
             },
             {
                 'name': 'Designer Denim Jeans',
@@ -52,6 +57,7 @@ class Command(BaseCommand):
                 'price': 89.99,
                 'stock': 60,
                 'category': 'Clothing',
+                'image': 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=400&h=400&fit=crop',
             },
             {
                 'name': 'Wool Winter Coat',
@@ -59,6 +65,7 @@ class Command(BaseCommand):
                 'price': 199.99,
                 'stock': 30,
                 'category': 'Clothing',
+                'image': 'https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=400&h=400&fit=crop',
             },
             {
                 'name': 'Athletic Running Shoes',
@@ -66,6 +73,7 @@ class Command(BaseCommand):
                 'price': 129.99,
                 'stock': 75,
                 'category': 'Clothing',
+                'image': 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&h=400&fit=crop',
             },
             
             # Books
@@ -308,10 +316,27 @@ class Command(BaseCommand):
         # Clear existing products
         Product.objects.all().delete()
         
+        # Default images by category
+        default_images = {
+            'Electronics': 'https://images.unsplash.com/photo-1498049794561-7780e7231661?w=400&h=400&fit=crop',
+            'Clothing': 'https://images.unsplash.com/photo-1445205170230-053b83016050?w=400&h=400&fit=crop',
+            'Books': 'https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=400&h=400&fit=crop',
+            'Home': 'https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400&h=400&fit=crop',
+            'Sports': 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=400&fit=crop',
+            'Beauty': 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=400&h=400&fit=crop',
+            'Toys': 'https://images.unsplash.com/photo-1558877385-1199c1af4e0f?w=400&h=400&fit=crop',
+            'Food': 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=400&h=400&fit=crop',
+            'Snacks': 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&h=400&fit=crop',
+        }
+
         # Create new products
         created_count = 0
         for product_data in sample_products:
             try:
+                # Add default image if not provided
+                if 'image' not in product_data:
+                    product_data['image'] = default_images.get(product_data['category'], 'https://via.placeholder.com/400x400?text=Product')
+
                 product = Product.objects.create(**product_data)
                 created_count += 1
                 self.stdout.write(

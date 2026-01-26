@@ -1,0 +1,167 @@
+.role-switcher {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.user-name {
+    font-weight: 500;
+    color: #333;
+}
+
+.role-dropdown {
+    position: relative;
+}
+
+.role-button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #fff;
+    border: 2px solid #e1e5e9;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s ease;
+}
+
+.role-button:hover {
+    border-color: #007bff;
+    box-shadow: 0 2px 4px rgba(0,123,255,0.1);
+}
+
+.role-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.role-icon {
+    font-size: 16px;
+}
+
+.role-label {
+    font-weight: 500;
+    color: #333;
+}
+
+.dropdown-arrow {
+    font-size: 10px;
+    color: #666;
+    transition: transform 0.2s ease;
+}
+
+.role-button:hover .dropdown-arrow {
+    transform: rotate(180deg);
+}
+
+.role-dropdown-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin-top: 4px;
+    background: #fff;
+    border: 1px solid #e1e5e9;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    z-index: 1000;
+    min-width: 150px;
+    overflow: hidden;
+}
+
+.role-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 10px 12px;
+    background: none;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    font-size: 14px;
+}
+
+.role-option:hover {
+    background-color: #f8f9fa;
+}
+
+.role-option.active {
+    background-color: #e3f2fd;
+    color: #1976d2;
+}
+
+.role-option:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.checkmark {
+    margin-left: auto;
+    color: #4caf50;
+    font-weight: bold;
+}
+
+.dropdown-divider {
+    margin: 4px 0;
+    border: none;
+    border-top: 1px solid #e1e5e9;
+}
+
+.logout-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 10px 12px;
+    background: none;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    font-size: 14px;
+    color: #dc3545;
+}
+
+.logout-option:hover {
+    background-color: #fff5f5;
+}
+
+.switching-indicator {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin-top: 4px;
+    padding: 8px 12px;
+    background: #fff3cd;
+    border: 1px solid #ffeaa7;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #856404;
+    white-space: nowrap;
+    z-index: 1001;
+}
+
+@media (max-width: 768px) {
+    .role-switcher {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .role-dropdown-menu {
+        right: auto;
+        left: 0;
+    }
+    
+    .user-name {
+        font-size: 14px;
+    }
+}
