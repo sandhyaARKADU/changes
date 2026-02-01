@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useCart } from '../../hooks/useCart';
 import Navigation from '../../components/Navigation';
+import ProfilePopup from '../../components/ProfilePopup';
 import axios from '../../config/axiosConfig';
 import API_CONFIG from '../../config/api';
 import './BuyerDashboard.css';
@@ -11,6 +12,7 @@ function BuyerDashboard() {
     const { user } = useAuth();
     const { cart, wishlist } = useCart();
     const [activeTab] = useState('dashboard');
+    const [showProfilePopup, setShowProfilePopup] = useState(false);
     const [orders, setOrders] = useState([]);
     const [recentProducts, setRecentProducts] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -212,8 +214,23 @@ function BuyerDashboard() {
         <div className="buyer-dashboard">
             <Navigation />
             <div className="buyer-content">
+                <div className="buyer-header-actions">
+                    <button 
+                        className="profile-button"
+                        onClick={() => setShowProfilePopup(true)}
+                        aria-label="Profile"
+                    >
+                        <span className="profile-avatar">{user?.first_name?.charAt(0) || 'U'}</span>
+                        <span className="profile-name">{user?.first_name || user?.username}</span>
+                    </button>
+                </div>
                 {renderDashboardContent()}
             </div>
+            
+            <ProfilePopup 
+                isOpen={showProfilePopup}
+                onClose={() => setShowProfilePopup(false)}
+            />
         </div>
     );
 }

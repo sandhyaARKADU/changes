@@ -78,10 +78,10 @@ function Login() {
                 // Redirect to role-specific home page
                 const roleHomePages = {
                     'buyer': '/',
-                    'seller': '/seller',
-                    'delivery': '/delivery',
-                    'delivery_boy': '/delivery',
-                    'admin': '/dashboard'
+                    'seller': '/',
+                    'delivery': '/',
+                    'delivery_boy': '/',
+                    'admin': '/'
                 };
 
                 const redirectTo = roleHomePages[normalizedRole] || '/';

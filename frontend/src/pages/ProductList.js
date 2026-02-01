@@ -102,7 +102,7 @@ function ProductList({ addToCart, addToWishlist, removeFromWishlist, wishlist })
         setLoading(true);
         
         // Fetch products
-        const productsResponse = await axios.get('/api/products/');
+        const productsResponse = await axios.get(API_CONFIG.ENDPOINTS.PRODUCTS);
         const productsData = productsResponse.data.results || productsResponse.data;
         
         if (productsData.length > 0) {
@@ -111,7 +111,7 @@ function ProductList({ addToCart, addToWishlist, removeFromWishlist, wishlist })
           
           // Try to fetch categories, fallback to extracting from products
           try {
-            const categoriesResponse = await axios.get('/api/products/categories/');
+            const categoriesResponse = await axios.get(API_CONFIG.ENDPOINTS.PRODUCT_CATEGORIES);
             const uniqueCategories = ['All', ...categoriesResponse.data];
             setCategories(uniqueCategories);
           } catch (categoryError) {

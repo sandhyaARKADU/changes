@@ -13,6 +13,8 @@ import {
 } from 'chart.js';
 import { Bar, Line } from 'react-chartjs-2';
 import Navigation from '../../components/Navigation';
+import ProfilePopup from '../../components/ProfilePopup';
+import { useAuth } from '../../hooks/useAuth';
 import './DeliveryDashboard.css';
 
 // Register Chart.js components
@@ -31,6 +33,8 @@ function DeliveryDashboard() {
   const location = useLocation();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [showProfilePopup, setShowProfilePopup] = useState(false);
+  const { user } = useAuth();
 
   // Set active tab based on current route
   useEffect(() => {
@@ -424,6 +428,16 @@ function DeliveryDashboard() {
     <div className="delivery-dashboard">
       <Navigation />
       <div className="delivery-content">
+        <div className="delivery-header-actions">
+          <button 
+            className="profile-button"
+            onClick={() => setShowProfilePopup(true)}
+            aria-label="Profile"
+          >
+            <span className="profile-avatar">{user?.first_name?.charAt(0) || 'U'}</span>
+            <span className="profile-name">{user?.first_name || user?.username}</span>
+          </button>
+        </div>
         <div className="delivery-tab-navigation">
           {tabs.map(tab => (
             <button
@@ -438,6 +452,11 @@ function DeliveryDashboard() {
         </div>
         {renderDashboardContent()}
       </div>
+      
+      <ProfilePopup 
+        isOpen={showProfilePopup}
+        onClose={() => setShowProfilePopup(false)}
+      />
     </div>
   );
 }

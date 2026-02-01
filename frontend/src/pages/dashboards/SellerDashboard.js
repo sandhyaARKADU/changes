@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import Navigation from '../../components/Navigation';
+import ProfilePopup from '../../components/ProfilePopup';
 import axios from '../../config/axiosConfig';
 import API_CONFIG from '../../config/api';
 import './SellerDashboard.css';
@@ -11,6 +12,7 @@ function SellerDashboard() {
     const location = useLocation();
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('dashboard');
+    const [showProfilePopup, setShowProfilePopup] = useState(false);
     const [products, setProducts] = useState([]);
     const [orders, setOrders] = useState([]);
     const [stats, setStats] = useState({
@@ -82,11 +84,14 @@ function SellerDashboard() {
             setOrders(ordersData);
             
             // Calculate stats
+            const deliveredOrders = ordersData.filter(order => order.status === 'delivered');
+            const deliveredRevenue = deliveredOrders.reduce((sum, order) => sum + parseFloat(order.total_price || 0), 0);
+            
             setStats({
                 totalProducts: productsData.length,
-                totalSales: ordersData.length,
-                totalRevenue: ordersData.reduce((sum, order) => sum + parseFloat(order.total_price || 0), 0),
-                pendingOrders: ordersData.filter(order => order.status === 'pending').length
+                totalSales: deliveredOrders.length,
+                totalRevenue: deliveredRevenue,
+                pendingOrders: ordersData.filter(order => order.status === 'order_placed').length
             });
         } catch (error) {
             console.error('Error fetching seller data:', error);
@@ -376,6 +381,16 @@ function SellerDashboard() {
         <div className="seller-dashboard">
             <Navigation />
             <div className="seller-content">
+                <div className="seller-header-actions">
+                    <button 
+                        className="profile-button"
+                        onClick={() => setShowProfilePopup(true)}
+                        aria-label="Profile"
+                    >
+                        <span className="profile-avatar">{user?.first_name?.charAt(0) || 'U'}</span>
+                        <span className="profile-name">{user?.first_name || user?.username}</span>
+                    </button>
+                </div>
                 <div className="seller-tab-navigation">
                     {tabs.map(tab => (
                         <button
@@ -390,6 +405,11 @@ function SellerDashboard() {
                 </div>
                 {renderDashboardContent()}
             </div>
+            
+            <ProfilePopup 
+                isOpen={showProfilePopup}
+                onClose={() => setShowProfilePopup(false)}
+            />
 
             {showAddProduct && (
                 <div className="modal-overlay">

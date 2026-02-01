@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import Navigation from '../../components/Navigation';
+import ProfilePopup from '../../components/ProfilePopup';
 import axios from '../../config/axiosConfig';
 import API_CONFIG from '../../config/api';
 import './AdminDashboard.css';
@@ -8,6 +9,7 @@ import './AdminDashboard.css';
 function AdminDashboard() {
     const { user } = useAuth();
     const [activeTab] = useState('dashboard');
+    const [showProfilePopup, setShowProfilePopup] = useState(false);
     const [stats, setStats] = useState({
         totalUsers: 0,
         totalProducts: 0,
@@ -190,8 +192,23 @@ function AdminDashboard() {
         <div className="admin-dashboard">
             <Navigation />
             <div className="admin-content">
+                <div className="admin-header-actions">
+                    <button 
+                        className="profile-button"
+                        onClick={() => setShowProfilePopup(true)}
+                        aria-label="Profile"
+                    >
+                        <span className="profile-avatar">{user?.first_name?.charAt(0) || 'U'}</span>
+                        <span className="profile-name">{user?.first_name || user?.username}</span>
+                    </button>
+                </div>
                 {renderDashboardContent()}
             </div>
+            
+            <ProfilePopup 
+                isOpen={showProfilePopup}
+                onClose={() => setShowProfilePopup(false)}
+            />
         </div>
     );
 }

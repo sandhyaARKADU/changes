@@ -24,8 +24,7 @@ import OrdersList from './pages/OrdersList';
 import ForgotPassword from './pages/ForgotPassword';
 import AddressManagement from './pages/AddressManagement';
 import Navigation from './components/Navigation';
-import MeeshoHeader from './components/MeeshoHeader';
-import RoleSidebar from './components/RoleSidebar';
+
 import PrivateRoute from './components/PrivateRoute';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { CartProvider, useCart } from './hooks/useCart';
@@ -47,12 +46,12 @@ function HomePageRouter() {
     case 'admin':
       return <AdminDashboard />;
     case 'seller':
-      return <SellerHome />;
+      return <SellerDashboard />;
     case 'delivery':
-      return <DeliveryHome />;
+      return <DeliveryDashboard />;
     case 'buyer':
     default:
-      return <BuyerHome />;
+      return <BuyerDashboard />;
   }
 }
 
@@ -95,9 +94,8 @@ function AppContent() {
 
   return (
     <div className="app-layout">
-      {isAuthenticated && <RoleSidebar />}
-      <div className={`main-content ${isAuthenticated ? 'with-sidebar' : ''}`}>
-        {!isAuthenticated && <MeeshoHeader />}
+      <div className="main-content">
+
         <Routes>
           <Route
             path="/"
